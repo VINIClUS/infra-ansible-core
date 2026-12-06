@@ -1,0 +1,9 @@
+---
+# Lock exato das collections usadas pela CI. Inclui as dependências
+# transitivas. tests/test_ci_lock.py exige que ele feche o grafo de
+# dependências do galaxy.yml com versões exatas dentro das faixas declaradas.
+collections:
+  - name: ansible.posix
+    version: 2.2.2
+  - name: community.proxmox
+    version: 2.1.0

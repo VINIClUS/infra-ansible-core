@@ -1,7 +1,7 @@
 ---
 namespace: viniclus
 name: infra_core
-version: 1.0.1
+version: 2.0.0
 readme: README.md
 authors:
   - VINIClUS
@@ -15,9 +15,8 @@ tags:
   - networking
   - security
 dependencies:
-  ansible.posix: ">=1.0.0"
-  amazon.aws: ">=5.1.0"
-  community.proxmox: ">=1.0.0"
+  ansible.posix: ">=2.2.2,<3.0.0"
+  community.proxmox: ">=2.1.0,<3.0.0"
 repository: https://github.com/VINIClUS/infra-ansible-core
 issues: https://github.com/VINIClUS/infra-ansible-core/issues
 build_ignore:
