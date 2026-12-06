@@ -1,0 +1,16 @@
+---
+extends: default
+ignore:
+  - .ansible/
+rules:
+  braces:
+    max-spaces-inside: 1
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  line-length:
+    max: 120
+    level: error
+  octal-values:
+    forbid-explicit-octal: true
+    forbid-implicit-octal: true

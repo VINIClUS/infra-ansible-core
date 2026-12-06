@@ -1,0 +1,80 @@
+---
+name: Validate
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the validated revision
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Install validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check \
+            --require-hashes --only-binary=:all: -r tools/ci/requirements-ci.txt
+          ansible-galaxy collection install ansible.posix amazon.aws community.proxmox
+
+      - name: Permit isolated native user namespaces on hosted validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -x /usr/sbin/nft ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends nftables
+          fi
+          bash tools/ci/prepare-hosted-userns.sh
+
+      - name: Lint YAML and Ansible
+        shell: bash
+        run: |
+          set -euo pipefail
+          yamllint .
+          ansible-lint .
+
+      - name: Run Python tests (includes the git-tag consumer install)
+        shell: bash
+        run: python -m pytest -q -ra -n 4
+
+      - name: Require the native nft check of the router ruleset to run
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q -rs \
+            "tests/test_proxmox_private_network_roles.py::test_router_ruleset_parses_with_nft_when_available" \
+            | tee "${RUNNER_TEMP}/nft-check.log"
+          if grep -q SKIPPED "${RUNNER_TEMP}/nft-check.log"; then
+            echo "the nft --check of the router ruleset was skipped" >&2
+            exit 1
+          fi
+
+      - name: Validate role scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          pwsh -NoProfile -File tests/Validate-ProxmoxBackupStorageRole.ps1
+          pwsh -NoProfile -File tests/Validate-GitHubRunnerMatrix.ps1
+
+      - name: Build the collection artifact
+        shell: bash
+        run: ansible-galaxy collection build --output-path "${RUNNER_TEMP}/dist"

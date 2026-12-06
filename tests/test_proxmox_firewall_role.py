@@ -210,13 +210,6 @@ def test_guest_template_renders_options_groups_and_disabled_rules():
     assert "|IN DROP -log nolog # off" in lines
 
 
-def test_playbook_targets_proxmox_nodes_with_single_tag():
-    playbook = yaml.safe_load(read("playbooks/proxmox-firewall.yml"))
-    assert playbook[0]["hosts"] == "proxmox_nodes"
-    assert playbook[0]["serial"] == 1
-    assert playbook[0]["roles"][0]["tags"] == ["proxmox_firewall"]
-
-
 def test_controller_reachability_check_does_not_delegate():
     block = role_tasks()[task_index("Apply and verify the firewall configuration")]
     check = next(t for t in block["block"] if t["name"] == "Prove new management connections from the controller still work")

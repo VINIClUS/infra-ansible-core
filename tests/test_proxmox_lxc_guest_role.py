@@ -78,21 +78,6 @@ def test_lxc_reconcile_sets_proxmox_9_console_mode():
     assert module_call.get("cmode") == "{{ proxmox_lxc_guest_cmode }}"
 
 
-def test_lxc_playbook_runs_only_on_bootstrap_host():
-    playbook = read("playbooks/provision-ansible-controller.yml")
-    assert "hosts: ansible_controller_bootstrap" in playbook
-    assert "connection: local" in playbook
-    assert "role: proxmox_lxc_guest" in playbook
-
-
-def test_lxc_playbook_uses_ansible_runtime_for_local_modules():
-    playbook = yaml.safe_load(read("playbooks/provision-ansible-controller.yml"))[0]
-
-    assert playbook.get("vars", {}).get("ansible_python_interpreter") == (
-        "{{ ansible_playbook_python }}"
-    )
-
-
 def test_lxc_role_reconciles_configuration_before_starting():
     tasks = role_tasks()
     reconcile_index = next(
@@ -172,17 +157,6 @@ def test_contract_checks_use_delimiter_aware_exact_matches():
     assert not re.search(r"(^|,)bridge=vmbr0(,|$)", "name=eth0,bridge=vmbr01,ip=dhcp")
     assert re.search(r"(^|,)ip=dhcp(,|$)", "name=eth0,bridge=vmbr0,ip=dhcp")
     assert not re.search(r"(^|,)ip=dhcp(,|$)", "name=eth0,bridge=vmbr0,ip=dhcp6")
-
-
-def test_plan_documents_two_step_reconcile_and_start():
-    plan = read("docs/superpowers/plans/2026-07-11-ansible-controller-cicd.md")
-    task_two = plan.split("### Task 2:", maxsplit=1)[1].split("### Task 3:", maxsplit=1)[0]
-    reconcile = task_two.index("- name: Reconcile non-destructive target configuration")
-    start = task_two.index("- name: Start reconciled target")
-
-    assert "state: present" in task_two[reconcile:start]
-    assert "update: true" in task_two[reconcile:start]
-    assert "state: started" in task_two[start:]
 
 
 def test_optional_mac_is_pinned_only_on_a_fresh_clone_and_proven_after():

@@ -1,0 +1,9 @@
+.ansible/
+.worktrees/
+.claude/
+*.retry
+*.tar.gz
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

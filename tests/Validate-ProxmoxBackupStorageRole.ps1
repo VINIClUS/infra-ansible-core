@@ -31,9 +31,8 @@ $tasks = Read-RequiredFile "roles\proxmox_backup_storage\tasks\main.yml"
 $storageTasks = Read-RequiredFile "roles\proxmox_backup_storage\tasks\storage.yml"
 $assertStorageTasks = Read-RequiredFile "roles\proxmox_backup_storage\tasks\assert_storage.yml"
 $tasks = "$tasks`n$storageTasks`n$assertStorageTasks"
-$playbook = Read-RequiredFile "playbooks\proxmox-backup-storage.yml"
 $readme = Read-RequiredFile "roles\proxmox_backup_storage\README.md"
-$combined = "$defaults`n$tasks`n$playbook`n$readme"
+$combined = "$defaults`n$tasks`n$readme"
 
 Assert-Contains $defaults 'proxmox_backup_storage_enabled:\s*false' "Role must be disabled by default."
 Assert-Contains $defaults 'proxmox_backup_storage_prune_keep_last:' "Canonical retention variable is required."
@@ -54,7 +53,6 @@ Assert-Contains $tasks 'add' "Role must support adding an absent directory stora
 Assert-Contains $tasks 'is_mountpoint' "Role must enable the Proxmox mountpoint guard."
 Assert-Contains $tasks 'keep-last=2' "Role must configure exact keep-last retention."
 Assert-Contains $tasks 'no_log:' "Sensitive mount data must be protected from task output."
-Assert-Contains $playbook 'proxmox_backup_storage' "Playbook must use the narrow storage role/tag."
 Assert-Contains $readme '--limit' "Runbook must require an explicit host limit."
 
 if ($tasks -match 'pvesm\s+config|pvesm\s+remove|storage\.cfg') {

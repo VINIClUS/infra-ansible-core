@@ -90,16 +90,3 @@ def test_runtime_refuses_to_create_a_technical_user_for_docker_access():
     assert "container_runtime_technical_user in ansible_facts.getent_passwd" in (
         user_assertion
     )
-
-
-def test_public_lab_playbook_reuses_the_safe_baseline_and_targets_linux_guests():
-    """The lab entrypoint must not bypass SSH or firewall contract validation."""
-    playbook = load_yaml("playbooks/lab-container-host.yml")
-
-    assert playbook[0] == {
-        "name": "Import safe Linux baseline contract",
-        "ansible.builtin.import_playbook": "linux-baseline.yml",
-    }
-    assert playbook[1]["hosts"] == "linux_guests"
-    assert playbook[1]["gather_facts"] is True
-    assert playbook[1]["roles"] == ["container_runtime"]

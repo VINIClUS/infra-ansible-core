@@ -8,6 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLE = "roles/cloudflare_access_application"
+FIXTURE_PLAYBOOK = ROOT / "tests/fixtures/cloudflare-access.yml"
 
 
 def read(path: str) -> str:
@@ -25,6 +26,7 @@ def uri_tasks(tasks: list[dict]) -> list[dict]:
 def run_playbook(
     playbook: Path, extra_vars: dict, tags: str | None = None
 ) -> subprocess.CompletedProcess:
+    assert playbook.is_file(), playbook
     command = [
             "ansible-playbook",
             "-i",
@@ -346,7 +348,7 @@ def test_validation_rejects_overridden_application_contract(
     applications = resolved_applications()
     applications[application_index][field] = value
     result = run_playbook(
-        ROOT / "playbooks/cloudflare-access.yml",
+        FIXTURE_PLAYBOOK,
         {
             "cloudflare_access_account_id": "0" * 32,
             "cloudflare_access_zone_id": "",
@@ -375,7 +377,7 @@ def test_validation_rejects_overridden_policy_contract(
     applications = resolved_applications()
     applications[application_index]["policy"][policy_field] = value
     result = run_playbook(
-        ROOT / "playbooks/cloudflare-access.yml",
+        FIXTURE_PLAYBOOK,
         {
             "cloudflare_access_account_id": "0" * 32,
             "cloudflare_access_zone_id": "",
@@ -387,22 +389,3 @@ def test_validation_rejects_overridden_policy_contract(
     )
 
     assert result.returncode != 0
-
-
-def test_playbook_runs_only_the_access_role_on_localhost():
-    playbook = load_yaml("playbooks/cloudflare-access.yml")
-
-    assert playbook == [
-        {
-            "name": "Reconcile path-scoped Cloudflare Access",
-            "hosts": "localhost",
-            "connection": "local",
-            "gather_facts": False,
-            "roles": [
-                {
-                    "role": "cloudflare_access_application",
-                    "tags": ["cloudflare_access_application"],
-                }
-            ],
-        }
-    ]

@@ -84,8 +84,6 @@ def test_every_role_requires_its_narrow_tag_and_an_explicit_limit(role, tag):
     tasks = read(f"roles/{role}/tasks/main.yml")
     assert f"ansible_run_tags | list | sort == ['{tag}']" in tasks
     assert "ansible_limit is defined" in tasks
-    playbook = yaml.safe_load(read(f"playbooks/{role.replace('_', '-')}.yml"))
-    assert playbook[0]["roles"][0] == {"role": role, "tags": [tag]}
 
 
 def test_sdn_apply_is_opt_in_and_never_deletes_or_retags():
@@ -306,16 +304,6 @@ def test_node_routes_never_reload_the_network():
     assert "ifquery, --check, -a" in tasks
 
 
-def test_docs_describe_the_private_network_roles():
-    architecture = read("docs/architecture.md")
-    safety = read("docs/safety.md")
-    for role in ("proxmox_sdn", "proxmox_router_vm", "network_router", "proxmox_node_routes", "proxmox_change_guard"):
-        assert role in architecture
-    assert "nft --check" in safety
-    assert "ifquery --check -a" in safety
-    assert "network_routers:" in read("inventories/example/hosts.yml")
-
-
 GUEST_TASKS = ROLES / "proxmox_guest_network" / "tasks"
 GUEST_FILES = ROLES / "proxmox_guest_network" / "files"
 
@@ -417,11 +405,6 @@ def test_guest_probe_never_prints_addresses():
     echoes = [line for line in probe.splitlines() if "echo" in line]
     assert all("$cidr" not in line and "$gw" not in line and "$v4" not in line for line in echoes)
     assert "result=ok" in probe and "full_size_frame" in probe and "mac_unchanged" in probe
-
-
-def test_docs_describe_guest_network_moves():
-    assert "proxmox_guest_network" in read("docs/architecture.md")
-    assert "ha-manager set --state" in read("docs/safety.md")
 
 
 def test_guest_route_hook_acts_only_for_its_interface_and_never_reloads(tmp_path):
