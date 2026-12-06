@@ -70,10 +70,13 @@ def hermetic_env(tmp: Path, collections: str) -> dict:
     config = tmp / "empty.cfg"
     config.touch()
     (tmp / "no-roles").mkdir(exist_ok=True)
+    # The external dependencies come from the CI lock, after the collection
+    # under test, so that only this checkout can provide viniclus.infra_core.
+    dependencies = os.environ.get("ANSIBLE_COLLECTIONS_PATH")
     return {
         **os.environ,
         "ANSIBLE_CONFIG": str(config),
-        "ANSIBLE_COLLECTIONS_PATH": collections,
+        "ANSIBLE_COLLECTIONS_PATH": f"{collections}:{dependencies}" if dependencies else collections,
         "ANSIBLE_ROLES_PATH": str(tmp / "no-roles"),
     }
 
