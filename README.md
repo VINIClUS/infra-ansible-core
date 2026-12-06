@@ -17,7 +17,7 @@ explícita, `--limit` e a tag do próprio role, como antes da extração.
 collections:
   - name: https://github.com/VINIClUS/infra-ansible-core.git
     type: git
-    version: 1.0.1
+    version: 2.0.0
 ```
 
 ```bash
@@ -46,8 +46,10 @@ Regras do consumo:
 - Mantenha as tags dos playbooks com o nome curto do role (`common_base`, não o
   FQCN). Os roles que alteram estado conferem `ansible_run_tags` contra esse
   nome curto.
-- As dependências do `galaxy.yml` (`ansible.posix`, `amazon.aws`,
-  `community.proxmox`) são instaladas junto, a não ser que se passe `--no-deps`.
+- As dependências do `galaxy.yml` (`ansible.posix` e `community.proxmox`) são
+  faixas com piso e teto de major. Para builds reprodutíveis, o consumidor fixa
+  cada uma, e as transitivas, em versão exata no próprio `requirements.yml`.
+  As versões validadas pela CI estão em `tools/ci/requirements.yml`.
 
 ## Roles
 
@@ -61,7 +63,6 @@ Regras do consumo:
 | `monitoring_agent` | Contrato inicial de monitoramento |
 | `github_actions_runner` | Runner do GitHub Actions em versão exata e checksum verificado |
 | `cloudinit_guest` | Configuração pós-clone de guests Linux |
-| `minio_artifacts` | Valida o contrato de buckets MinIO de artefatos, backups e evidências |
 | `cloudflare_access_application` | Aplicações Cloudflare Access com escopo de path |
 | `proxmox_backup_storage` | Mount persistente e storage `dir` de backups no Proxmox |
 | `proxmox_change_guard` | Guarda compartilhada para mudanças de rede no Proxmox (só via `tasks_from`) |
@@ -98,7 +99,8 @@ Cada role tem o próprio `README.md` com variáveis, pré-requisitos e execuçã
 
 ```bash
 python -m pip install --require-hashes --only-binary=:all: -r tools/ci/requirements-ci.txt
-ansible-galaxy collection install ansible.posix amazon.aws community.proxmox
+ansible-galaxy collection install -r tools/ci/requirements.yml -p .ansible/collections
+export ANSIBLE_COLLECTIONS_PATH=$PWD/.ansible/collections CI_LOCK_COLLECTIONS_PATH=$PWD/.ansible/collections
 yamllint .
 ansible-lint .
 python -m pytest -q -n 4

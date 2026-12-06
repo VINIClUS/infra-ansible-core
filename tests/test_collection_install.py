@@ -19,7 +19,6 @@ EXPECTED_ROLES = {
     "container_runtime",
     "firewall_base",
     "github_actions_runner",
-    "minio_artifacts",
     "monitoring_agent",
     "network_router",
     "proxmox_backup_storage",

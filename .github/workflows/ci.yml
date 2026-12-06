@@ -33,7 +33,10 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check \
             --require-hashes --only-binary=:all: -r tools/ci/requirements-ci.txt
-          ansible-galaxy collection install ansible.posix amazon.aws community.proxmox
+          ansible-galaxy collection install -r tools/ci/requirements.yml \
+            -p "${RUNNER_TEMP}/collections"
+          echo "CI_LOCK_COLLECTIONS_PATH=${RUNNER_TEMP}/collections" >> "${GITHUB_ENV}"
+          echo "ANSIBLE_COLLECTIONS_PATH=${RUNNER_TEMP}/collections" >> "${GITHUB_ENV}"
 
       - name: Permit isolated native user namespaces on hosted validation
         shell: bash
@@ -55,6 +58,16 @@ jobs:
       - name: Run Python tests (includes the git-tag consumer install)
         shell: bash
         run: python -m pytest -q -ra -n 4
+
+      - name: Require the installed collections to equal the exact lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q -rs tests/test_ci_lock.py | tee "${RUNNER_TEMP}/lock-check.log"
+          if grep -q SKIPPED "${RUNNER_TEMP}/lock-check.log"; then
+            echo "the installed-closure check of the CI lock was skipped" >&2
+            exit 1
+          fi
 
       - name: Require the native nft check of the router ruleset to run
         shell: bash

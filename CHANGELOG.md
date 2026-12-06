@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0 - 2026-12-06
+
+Mudanças incompatíveis:
+
+- Sai o role `minio_artifacts`. O MinIO foi descomissionado e nenhum consumidor
+  o usa mais.
+- Sai a dependência `amazon.aws`, que só esse role usava.
+
+Outras mudanças:
+
+- As dependências passam a ter piso e teto de major: `ansible.posix`
+  `>=2.2.2,<3.0.0` e `community.proxmox` `>=2.1.0,<3.0.0`.
+- A CI instala as collections de um lock exato (`tools/ci/requirements.yml`) e
+  falha se o conjunto instalado, com as transitivas, diferir dele.
+
 ## 1.0.1 - 2026-12-06
 
 - `network_router`: registros DNS de host exatos (`network_router_dns_host_records`)
