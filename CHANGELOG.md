@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.0.0 - 2026-12-09
+
+Mudanças incompatíveis:
+
+- `github_actions_runner`: `github_actions_runner_repository_url` deixa de ter
+  default. O consumidor define a URL `https://github.com/<owner>[/<repo>]` em que
+  o runner se registra; sem ela o role falha antes de alterar o host.
+- `github_actions_runner`: o label `ansible-prod` sai do default. Os labels
+  default passam a ser só `linux` e a arquitetura (`x64` ou `arm64`). Quem
+  seleciona o runner por um label próprio o declara em
+  `github_actions_runner_labels`.
+
+O role não cita mais nenhum consumidor: a identidade do runner pertence a quem o
+usa. Runners já registrados (`.runner` presente) não são registrados de novo.
+
 ## 2.0.0 - 2026-12-06
 
 Mudanças incompatíveis:

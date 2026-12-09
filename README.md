@@ -17,7 +17,7 @@ explícita, `--limit` e a tag do próprio role, como antes da extração.
 collections:
   - name: https://github.com/VINIClUS/infra-ansible-core.git
     type: git
-    version: 2.0.0
+    version: 3.0.0
 ```
 
 ```bash

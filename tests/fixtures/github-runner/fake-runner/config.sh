@@ -4,6 +4,7 @@ set -euo pipefail
 runner_name=""
 runner_labels=""
 runner_work=""
+runner_url=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -19,7 +20,11 @@ while [[ $# -gt 0 ]]; do
       runner_work="$2"
       shift 2
       ;;
-    --url | --token)
+    --url)
+      runner_url="$2"
+      shift 2
+      ;;
+    --token)
       shift 2
       ;;
     --unattended | --replace)
@@ -35,10 +40,11 @@ done
 test -n "$runner_name"
 test -n "$runner_labels"
 test -n "$runner_work"
+test -n "$runner_url"
 
 mkdir -p "$runner_work" bin
-printf '{"name":"%s","labels":"%s","work":"%s"}\n' \
-  "$runner_name" "$runner_labels" "$runner_work" > .runner
+printf '{"name":"%s","labels":"%s","work":"%s","gitHubUrl":"%s"}\n' \
+  "$runner_name" "$runner_labels" "$runner_work" "$runner_url" > .runner
 
 cat > bin/Runner.Listener <<'RUNNER_LISTENER'
 #!/usr/bin/env bash

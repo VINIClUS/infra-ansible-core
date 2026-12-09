@@ -12,6 +12,25 @@
       on x86_64/amd64 or aarch64/arm64 only, with an exact SHA-256 archive
       checksum.
 
+- name: Validate the consumer-supplied runner registration target
+  ansible.builtin.assert:
+    that:
+      - github_actions_runner_repository_url is defined
+      - github_actions_runner_repository_url is string
+      - github_actions_runner_repository_url is match('^https://github[.]com/[A-Za-z0-9-]+(/[A-Za-z0-9._-]+)?$')
+      - github_actions_runner_labels is sequence
+      - github_actions_runner_labels is not string
+      - github_actions_runner_labels | length > 0
+      - >-
+        github_actions_runner_labels | map('string') |
+        select('match', '^[A-Za-z0-9._-]+$') | list | length ==
+        github_actions_runner_labels | length
+    fail_msg: >-
+      github_actions_runner_repository_url has no default: set the
+      https://github.com/<owner>[/<repo>] URL this runner registers with.
+      github_actions_runner_labels must be a non-empty list of labels without
+      commas or whitespace.
+
 - name: Install GitHub Actions runner native dependencies
   ansible.builtin.apt:
     name: "{{ github_actions_runner_packages }}"

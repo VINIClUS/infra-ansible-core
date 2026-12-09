@@ -45,6 +45,36 @@ def test_runner_role_validates_supported_platforms_and_bootstrap_token():
     assert token["no_log"] is True
 
 
+def test_runner_role_requires_the_consumer_registration_target():
+    defaults = yaml.safe_load(read("roles/github_actions_runner/defaults/main.yml"))
+    assert "github_actions_runner_repository_url" not in defaults
+
+    names = [task["name"] for task in role_tasks()]
+    target_name = "Validate the consumer-supplied runner registration target"
+    target = task_named(target_name)
+    assertions = target["ansible.builtin.assert"]["that"]
+    assert assertions[0] == "github_actions_runner_repository_url is defined"
+    assert "github_actions_runner_repository_url is string" in assertions
+    assert (
+        "github_actions_runner_repository_url is "
+        "match('^https://github[.]com/[A-Za-z0-9-]+(/[A-Za-z0-9._-]+)?$')"
+    ) in assertions
+    assert "github_actions_runner_labels | length > 0" in assertions
+    # Fails before the first task that changes the host.
+    assert names.index("Validate GitHub Actions runner platform") < names.index(target_name)
+    assert names.index(target_name) < names.index(
+        "Install GitHub Actions runner native dependencies"
+    )
+
+
+def test_runner_role_names_no_consumer():
+    role = ROOT / "roles/github_actions_runner"
+    for path in sorted(item for item in role.rglob("*") if item.is_file()):
+        text = path.read_text(encoding="utf-8")
+        for consumer in ("VINIClUS", "infra-ansible", "ansible-prod", "ansible_controller"):
+            assert consumer not in text, f"{path.relative_to(ROOT)} names {consumer}"
+
+
 def test_runner_role_pins_archive_and_registers_only_once():
     defaults = read("roles/github_actions_runner/defaults/main.yml")
     default_values = yaml.safe_load(defaults)
@@ -56,7 +86,6 @@ def test_runner_role_pins_archive_and_registers_only_once():
         "arm64": "arm64",
     }
     assert default_values["github_actions_runner_labels"] == [
-        "ansible-prod",
         "linux",
         "{{ github_actions_runner_architecture }}",
     ]
@@ -99,10 +128,10 @@ def test_matrix_validates_registration_metadata_and_tracks_cleanup_before_start(
     assert '$RunnerMetadata.name -ne "matrix-runner"' in matrix
     assert '"amd64" { "x64" }' in matrix
     assert '"arm64" { "arm64" }' in matrix
-    assert (
-        '$ExpectedRunnerLabels = "ansible-prod,linux,$ExpectedRunnerArchitecture"'
-        in matrix
-    )
+    assert '$ExpectedRunnerLabels = "linux,$ExpectedRunnerArchitecture"' in matrix
+    assert "github_actions_runner_repository_url: $RepositoryUrl" in matrix
+    assert "$RunnerMetadata.gitHubUrl -ne $RepositoryUrl" in matrix
+    assert "registered without a repository URL" in matrix
     assert "$RunnerMetadata.labels -ne $ExpectedRunnerLabels" in matrix
     assert '$RunnerMetadata.work -ne "/var/lib/github-actions-runner"' in matrix
     assert "Invoke-Docker exec" not in matrix

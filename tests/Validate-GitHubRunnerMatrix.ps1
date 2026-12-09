@@ -8,6 +8,8 @@ $TempRoot = Join-Path ([IO.Path]::GetTempPath()) "github-runner-matrix-$RunId"
 $ArchivePath = Join-Path $TempRoot "fake-runner.tar.gz"
 $ArchiveSourcePath = Join-Path $TempRoot "fake-runner"
 $PlaybookPath = Join-Path $TempRoot "playbook.yml"
+$NoUrlPlaybookPath = Join-Path $TempRoot "playbook-without-url.yml"
+$RepositoryUrl = "https://github.com/example-org/example-repo"
 $Containers = [System.Collections.Generic.List[string]]::new()
 
 $Cases = @(
@@ -79,7 +81,24 @@ try {
     github_actions_runner_archive_url: file:///opt/ansible-test/fake-runner.tar.gz
     github_actions_runner_archive_sha256: $ArchiveSha256
     github_actions_runner_name: matrix-runner
+    github_actions_runner_repository_url: $RepositoryUrl
 "@ | Set-Content -Path $PlaybookPath -Encoding utf8NoBOM
+
+    # The role has no default registration URL: without one it must fail before
+    # it changes the host.
+    @"
+---
+- name: Refuse a runner without a consumer registration URL
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  roles:
+    - role: github_actions_runner
+  vars:
+    github_actions_runner_archive_url: file:///opt/ansible-test/fake-runner.tar.gz
+    github_actions_runner_archive_sha256: $ArchiveSha256
+    github_actions_runner_name: matrix-runner
+"@ | Set-Content -Path $NoUrlPlaybookPath -Encoding utf8NoBOM
 
     foreach ($Case in $Cases) {
         Write-Host "Building $($Case.Name) systemd fixture"
@@ -114,6 +133,25 @@ try {
         Invoke-Docker -Arguments @(
             "cp", $PlaybookPath, "$($Case.Container):/opt/ansible-test/playbook.yml"
         ) | Out-Null
+        Invoke-Docker -Arguments @(
+            "cp", $NoUrlPlaybookPath,
+            "$($Case.Container):/opt/ansible-test/playbook-without-url.yml"
+        ) | Out-Null
+
+        Write-Host "Refusing a runner without a repository URL on $($Case.Name)"
+        $NoUrlRun = & docker exec $Case.Container `
+            ansible-playbook -i "localhost," /opt/ansible-test/playbook-without-url.yml 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            throw "$($Case.Name) registered without a repository URL"
+        }
+        if (($NoUrlRun -join "`n") -notmatch "github_actions_runner_repository_url has no default") {
+            $NoUrlRun | Out-Host
+            throw "$($Case.Name) failed without a repository URL for another reason"
+        }
+        & docker exec $Case.Container getent passwd github-runner 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            throw "$($Case.Name) changed the host before refusing the missing repository URL"
+        }
 
         Write-Host "Applying the role to $($Case.Name)"
         $FirstRun = Invoke-Docker -Arguments @(
@@ -139,12 +177,15 @@ try {
             "arm64" { "arm64" }
             default { throw "$($Case.Name) reported unsupported architecture $ContainerArchitecture" }
         }
-        $ExpectedRunnerLabels = "ansible-prod,linux,$ExpectedRunnerArchitecture"
+        $ExpectedRunnerLabels = "linux,$ExpectedRunnerArchitecture"
         if ($RunnerMetadata.name -ne "matrix-runner") {
             throw "$($Case.Name) registered an unexpected runner name"
         }
         if ($RunnerMetadata.labels -ne $ExpectedRunnerLabels) {
             throw "$($Case.Name) registered unexpected runner labels"
+        }
+        if ($RunnerMetadata.gitHubUrl -ne $RepositoryUrl) {
+            throw "$($Case.Name) registered against an unexpected repository URL"
         }
         if ($RunnerMetadata.work -ne "/var/lib/github-actions-runner") {
             throw "$($Case.Name) registered an unexpected runner work directory"
