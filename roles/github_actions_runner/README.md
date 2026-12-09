@@ -5,12 +5,22 @@ or Ubuntu systemd host. The role supports x86_64 and aarch64 LXC guests and VMs,
 uses a dedicated system account, and installs the service through the runner's
 generated `svc.sh` helper.
 
-The default runner is repository-scoped to
-`https://github.com/VINIClUS/infra-ansible`, is named after the inventory host,
-and carries the labels `ansible-prod`, `linux`, and its effective runner
-architecture (`x64` or `arm64`). Production inventory can set
-`github_actions_runner_name` to
-`ansible-prod-{{ ansible_controller_vmid }}`.
+The consumer owns the runner's identity. `github_actions_runner_repository_url`
+has no default: set it to the `https://github.com/<owner>/<repo>` (or
+`https://github.com/<owner>`) URL the runner registers with. The role fails
+before changing the host when it is missing or malformed. The runner is named
+after the inventory host (`github_actions_runner_name`) and carries the generic
+labels `linux` and its effective runner architecture (`x64` or `arm64`). A
+consumer whose workflows select the runner by an extra label sets
+`github_actions_runner_labels` itself, for example:
+
+```yaml
+github_actions_runner_repository_url: https://github.com/example-org/example-repo
+github_actions_runner_labels:
+  - deploy
+  - linux
+  - "{{ github_actions_runner_architecture }}"
+```
 
 Initial bootstrap requires `GITHUB_ACTIONS_RUNNER_REGISTRATION_TOKEN` in the
 Ansible controller environment. The role reads it only while `.runner` is
